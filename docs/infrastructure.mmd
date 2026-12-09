@@ -1,0 +1,77 @@
+flowchart LR
+    %% Watchlist app: proof-of-concept infrastructure (Amplify Gen 2)
+
+    subgraph Clients["Clients"]
+        PWA["PWA<br/>React + Vite + TypeScript<br/>service worker, installable"]
+        Guest["Signed-out visitor<br/>(shared list link)"]
+    end
+
+    subgraph IdP["Identity providers"]
+        Google["Google OAuth"]
+        Apple["Sign in with Apple"]
+    end
+
+    subgraph AWS["AWS (Amplify Gen 2)"]
+        direction LR
+
+        subgraph Delivery["Delivery"]
+            Git["Git repo"] -->|branch deploys| Hosting["Amplify Hosting<br/>(CloudFront + S3)"]
+        end
+
+        subgraph Auth["Auth"]
+            Cognito["Cognito User Pool<br/>email + Google + Apple"]
+            PostConfirm["Lambda<br/>post-confirmation:<br/>create UserProfile"]
+        end
+
+        subgraph API["API"]
+            AppSync["AppSync GraphQL<br/>reads: public (API key / guest)<br/>writes: Cognito users"]
+            MemberCheck["Custom resolver<br/>ListMember check<br/>before item writes"]
+            TmdbFn["Lambda<br/>TMDB proxy<br/>searchTitles / getTitle"]
+            InviteFn["Lambda<br/>createInvite / acceptInvite"]
+            AccountFn["Lambda<br/>deleteAccount"]
+        end
+
+        subgraph Data["DynamoDB"]
+            Profile[("UserProfile")]
+            Lists[("List")]
+            Items[("ListItem")]
+            Members[("ListMember<br/>index: userId")]
+            Invites[("Invite")]
+            Watched[("WatchedStatus")]
+            Reports[("Report")]
+        end
+
+        Secrets["Amplify secrets<br/>TMDB key, Google + Apple<br/>client secrets"]
+        Ops["CloudWatch alarms<br/>+ AWS Budgets"]
+    end
+
+    TMDB["TMDB API<br/>metadata + watch providers<br/>(provider data from JustWatch)"]
+
+    PWA -->|loads app| Hosting
+    Guest -->|loads app| Hosting
+    PWA -->|sign in| Cognito
+    Cognito <-->|OAuth redirect| Google
+    Cognito <-->|OAuth redirect| Apple
+    Cognito --> PostConfirm --> Profile
+
+    PWA -->|GraphQL, JWT| AppSync
+    Guest -->|GraphQL, read only| AppSync
+
+    AppSync --> Profile
+    AppSync --> Lists
+    AppSync --> Watched
+    AppSync --> Reports
+    AppSync --> MemberCheck --> Members
+    MemberCheck --> Items
+    AppSync --> TmdbFn --> TMDB
+    AppSync --> InviteFn
+    InviteFn --> Invites
+    InviteFn --> Members
+    AppSync --> AccountFn
+    AccountFn --> Lists
+    AccountFn --> Members
+    AccountFn --> Cognito
+
+    TmdbFn -.-> Secrets
+    Cognito -.-> Secrets
+    API -.-> Ops
