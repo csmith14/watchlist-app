@@ -22,7 +22,7 @@ Work on branch `s01-email-auth`. Before starting, set S1's Status in `docs/plann
   - under `local run`, the dev server's preflight `curl -si -X OPTIONS -H 'Origin: <dev origin>' -H 'Access-Control-Request-Method: GET' <endpoint>/auth/get-session` returns `access-control-allow-origin: <dev origin>`
 
   (infrastructure.mmd PWA → Auth; design.md §2)
-- [ ] S1.4 Create the cloud backend with `aws amplifygen3 app edit --app watchlist-app --backend add`. Verify `aws amplifygen3 app get --app watchlist-app --output json` shows `Backend.Status` `READY` (it may read `CREATING` first). (plan.csv S1 Backend; design.md §8.3)
+- [x] S1.4 Create the cloud backend with `aws amplifygen3 app edit --app watchlist-app --backend add`. Verify `aws amplifygen3 app get --app watchlist-app --output json` shows `Backend.Status` `READY` (it may read `CREATING` first). (plan.csv S1 Backend; design.md §8.3)
 - [x] S1.5 Update `README.md`:
   - the local stack (Docker required; `aws amplifygen3 local run` starts the backend, Mailpit and the dev server; `local stop`)
   - where auth email goes locally (the Mailpit URL from `local status`)
@@ -80,7 +80,7 @@ Work on branch `s01-email-auth`. Before starting, set S1's Status in `docs/plann
   - at 320 px with a 50-character display name there is no horizontal scroll (Playwright on the dev server)
 
   (specs/user-auth › Account state in the app header; openspec/specs/app-shell › Usable on phone and desktop screens; design.md §5)
-- [ ] S1.13 Walk through the flows locally under `aws amplifygen3 local run`:
+- [x] S1.13 Walk through the flows locally under `aws amplifygen3 local run`:
   - sign up
   - verify from the Mailpit email, which lands on `/account` signed in with a profile row
   - reload and stay signed in
