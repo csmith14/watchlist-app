@@ -175,6 +175,20 @@ backend().from('profiles').upsert(
   - reset the password
   - sign out on one device.
 
+### 10. Network-first pages, so every deploy reaches installed apps (added while applying)
+**Found on the S1 production deploy:** the Amplify edge served the S0 `/index.html` more than two hours after the deploy, even with a query string, because the cache key ignores it. The new service worker precached that stale copy and served it for every route, so installed apps and emailed links stayed on S0 until a hard refresh. Every page URL (`/`, `/account`, `/sign-in?...`, unknown paths) is served `no-cache` and current. Only the literal `/index.html` and `sw.js` are edge-cached for a year, and the purge on deploy is best-effort. A stale `sw.js` was already seen on preview during S0.
+
+- **Chosen:** `vite-plugin-pwa` `generateSW` with:
+  - no HTML in the precache
+  - `/` precached (with a per-build revision) as the offline page
+  - `navigateFallback: null`
+  - a `NetworkFirst` route for navigations (4 s timeout, `precacheFallback: '/'`)
+
+  Online, every launch and page load fetches the current page, and its hashed assets can't be stale. The service worker only decides what runs offline, so a stale `sw.js` at the edge no longer pins a release.
+- **Rejected:** precaching `/` alone. It fixes the `index.html` failure, but a stale `sw.js` would still keep installed apps on the previous release.
+- **Rejected:** serving `sw.js` with `no-store` from the Node adapter (the S4 plan). It needs server code for a static file, and it still leaves the precached page deciding the version.
+- **Cost:** each online launch waits for one page request, then falls back to the cache after 4 s. This resolves the "Stale service worker" open decision in decisions.md (task S1.18). Modified spec: `pwa-install` › Installed app picks up new releases.
+
 ### Open decisions touched
 - **App name** (decisions.md › Open decisions) shows up as `backend.auth.appName`, which appears in auth emails and sender names. The options are the working name "Watchlist" or the shortlist: Reelist, Couch Club, Co-Watch, Marquee, Cuecard, Next Up. **Chosen:** keep "Watchlist" from `src/appName.ts`, because the decision isn't made. Changing `appName` later is a one-line config change and a deploy. This doesn't resolve the open decision.
 

@@ -4,6 +4,8 @@ import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 const THEME_COLOR = '#101418'
+// Changes every build, so the precached offline page (`/`) is refreshed on each deploy.
+const BUILD_ID = process.env.AWS_COMMIT_ID ?? String(Date.now())
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -20,6 +22,7 @@ export default defineConfig({
     react(),
     VitePWA({
       // A new service worker takes over on the next load; no "update available" UI until S15.
+      // Which app version runs is decided by the network-first page fetch below, not by this.
       registerType: 'autoUpdate',
       strategies: 'generateSW',
       includeAssets: ['favicon.ico', 'icon.svg', 'apple-touch-icon-180x180.png'],
@@ -41,9 +44,26 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Serve the app shell for client-side routes when launched from the home screen.
-        navigateFallback: 'index.html',
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest}'],
+        // Pages are network-first, so an online launch always runs the current deploy. Amplify
+        // serves every page URL with `no-cache`, but caches `/index.html` and `sw.js` at the edge
+        // for up to a year (its purge on deploy is best-effort), so neither may decide which
+        // version runs. The service worker only supplies the offline fallback.
+        navigateFallback: null,
+        // No HTML in the precache: a stale `/index.html` from the edge would pin the old app.
+        globPatterns: ['**/*.{js,css,ico,png,svg,webmanifest}'],
+        // `/` instead (never stale), as the offline page for any route.
+        additionalManifestEntries: [{ url: '/', revision: BUILD_ID }],
+        runtimeCaching: [
+          {
+            urlPattern: ({ request }) => request.mode === 'navigate',
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'pages',
+              networkTimeoutSeconds: 4,
+              precacheFallback: { fallbackURL: '/' },
+            },
+          },
+        ],
       },
     }),
   ],

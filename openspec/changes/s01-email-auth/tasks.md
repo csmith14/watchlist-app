@@ -118,6 +118,14 @@ Work on branch `s01-email-auth`. Before starting, set S1's Status in `docs/plann
   - https://watchlist-app.amplify.app/ shows Sign in in the header
 
   (specs/deployment › Production deploys from main, › Backend deploys with the app)
+- [ ] S1.19 Make page loads network-first in the service worker (design.md §10). Verify:
+  - `dist/sw.js` precaches `/` and no HTML file
+  - with the local production build, offline `/`, `/about` and `/account` render from the cached `/`
+  - on preview, two deploys in a row: install the app from the first, deploy a visible change, and confirm the installed app and a fresh tab both show the change on the next launch, with no hard refresh
+  - `/`, deep links and `/sign-in?...` are still served `no-cache`
+
+  (specs/pwa-install › Installed app picks up new releases; decisions.md Open decisions "Stale service worker")
+- [ ] S1.20 With the user's go-ahead, merge S1.19 to `main`. Verify the production deploy succeeds, `https://watchlist-app.amplify.app/sw.js` has no HTML precache entry, and the user's installed app shows the S1 header after relaunching (reinstalling only if its old service worker never fetches the new `sw.js`). (specs/pwa-install; specs/deployment › Production deploys from main)
 - [ ] S1.17 Check the "Done when" criterion on production (plan.csv S1: "A new user can register by email, sign in on two devices, and gets a profile record"). The user registers with their own email, signs in on two devices, and the profile row is confirmed with `aws amplifygen3 db query --env production "select id, display_name from public.profiles"` (with the user's go-ahead for the production query). (plan.csv S1 "Done when"; specs/user-auth › Two devices)
 - [ ] S1.18 Update the docs:
   - `docs/planning/plan.csv`: set S1's Status to "Done", and change S1 Frontend's "verify code" to "verify by emailed link"
