@@ -7,6 +7,15 @@ const THEME_COLOR = '#101418'
 
 // https://vite.dev/config/
 export default defineConfig({
+  // `aws amplifygen3 local run` and every Amplify deployment set these for the dev server and the
+  // build. Both are safe in the browser: the publishable key only grants `anon`, and RLS decides
+  // what each user reaches. Empty when unset (plain `npm run dev`): sign-in is then unavailable.
+  define: {
+    'import.meta.env.AMPLIFY_BACKEND_URL': JSON.stringify(process.env.AMPLIFY_BACKEND_URL ?? ''),
+    'import.meta.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY': JSON.stringify(
+      process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY ?? '',
+    ),
+  },
   plugins: [
     react(),
     VitePWA({

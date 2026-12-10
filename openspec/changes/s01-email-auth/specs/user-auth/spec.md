@@ -24,12 +24,17 @@ A signed-out visitor SHALL be able to create an account with a display name, an 
 - **THEN** the app shows the same "check your email" message as for a new address, no second account is created, and the existing account is unchanged
 
 ### Requirement: Verify the email address
-Opening the verification link from the sign-up email SHALL mark the address verified and bring the user back to the app signed in. An unverified account SHALL NOT be able to sign in.
+Opening the verification link from the sign-up email SHALL mark the address verified and open the app's sign-in page, which says the address is verified; signing in from there SHALL take the user to their Account page. If the backend has already signed the user in when the link opens the app, the app SHALL go straight to the Account page. An unverified account SHALL NOT be able to sign in.
 
 #### Scenario: Open the verification link
 - **GIVEN** a user who signed up and has not verified
 - **WHEN** they open the verification link from the email
-- **THEN** the app opens, signed in as that user
+- **THEN** the app's sign-in page opens saying "Your email is verified", and after signing in they are on the Account page
+
+#### Scenario: Link that signs the user in
+- **GIVEN** a backend that signs the user in when the verification link is opened
+- **WHEN** the link opens the app
+- **THEN** the Account page is shown without asking them to sign in
 
 #### Scenario: Sign in before verifying
 - **GIVEN** a user who signed up and has not verified
@@ -99,7 +104,11 @@ A signed-out user SHALL be able to request a password-reset email from the sign-
 - **THEN** the password is changed, the old one no longer works, and they can sign in with the new one
 
 #### Scenario: Used or expired link
-- **WHEN** a user submits a new password from a reset link that was already used or has expired
+- **WHEN** a user opens a reset link that was already used or has expired
+- **THEN** the password is not changed, and the backend's page says the link is invalid
+
+#### Scenario: Link expires while the page is open
+- **WHEN** a user submits a new password after the reset link has expired
 - **THEN** the password is not changed and the app offers to send a new reset email
 
 ### Requirement: Protected routes need a signed-in user

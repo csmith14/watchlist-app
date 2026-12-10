@@ -88,7 +88,7 @@ Errors are mapped from `error.code` to plain sentences. `error.message` is only 
 A `RequireAuth` layout route wraps the protected pages. When the user is signed out it redirects to `/sign-in?next=<path>`. `next` is used only if it starts with a single `/` (not `//`, no scheme), otherwise `/`.
 
 Links that leave the app use the page's own origin:
-- the verification `callbackURL` is `${location.origin}/account`
+- the verification `callbackURL` is `${location.origin}/sign-in?verified=1&next=/account`. **Found while applying:** the local backend verifies the address but doesn't sign the user in, and Gen 3 has no setting for that: `emailVerification` accepts only `expiresIn`, `sendOnSignIn` and `sendOnSignUp`. So the link lands on sign-in with a "Your email is verified" notice. If a deployed backend (token mode) does sign the user in, the sign-in page forwards straight to `next`.
 - the reset `redirectTo` is `${location.origin}/reset-password`
 
 The backend accepts these without `trustedOrigins` entries: deployed origins are trusted automatically, and `local run` trusts its dev server. The service worker's `navigateFallback` already serves `index.html` for these paths in the installed app.
@@ -118,7 +118,7 @@ create policy profiles_update_own on public.profiles for update to authenticated
   using ((select auth.uid()) = id) with check ((select auth.uid()) = id);
 grant select on public.profiles to authenticated;
 grant insert (id, display_name, avatar_url, country) on public.profiles to authenticated;
-grant update (display_name, avatar_url, country) on public.profiles to authenticated;
+grant update (display_name, avatar_url, country, updated_at) on public.profiles to authenticated;
 ```
 
 - **The id is text,** to match the auth user's id. It cascades when the user is deleted (S13).
@@ -179,6 +179,9 @@ backend().from('profiles').upsert(
 - **App name** (decisions.md › Open decisions) shows up as `backend.auth.appName`, which appears in auth emails and sender names. The options are the working name "Watchlist" or the shortlist: Reelist, Couch Club, Co-Watch, Marquee, Cuecard, Next Up. **Chosen:** keep "Watchlist" from `src/appName.ts`, because the decision isn't made. Changing `appName` later is a one-line config change and a deploy. This doesn't resolve the open decision.
 
 ## Risks / Trade-offs
+
+- **[Found while applying] A sign-in refused as unverified sends a second verification email at once** (not skipped within 60 s, as the reference suggested). Its link has no `callbackURL` from the app and returns to the app's root page, without the "verified" notice. Either link verifies the address. → **Mitigation:** the check-email page tells the user to sign in after opening the link. Revisit if users find it confusing.
+- **[Found while applying] A used or expired reset link never reaches the app.** The backend ends it on its own "Sign-in failed" page (`/auth/callback/error?error=INVALID_TOKEN`). The app's "Link expired" view covers only a link that expires while the reset page is open, and a link with no token. → Accepted: the backend page is outside the app's control. A custom page would need a backend option Gen 3 doesn't offer.
 
 - **[Risk] The first preview deployment with a backend can sit `Queued` for up to an hour** while the branch's database is created, and fails after that. → **Mitigation:** develop against the local stack first. Push only when the local checks pass. If it fails, retry with a new push.
 - **[Risk] The shared sender's limits:** 100 auth emails per account per day, one per address per minute, and no delivery to reserved domains. Testing on preview could hit them. → **Mitigation:** test flows locally with Mailpit. On preview, use one or two real addresses. A custom SMTP server is out of scope.

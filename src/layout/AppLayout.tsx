@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet } from 'react-router'
 import { APP_NAME } from '../appName'
+import { AccountControls } from './AccountControls'
 import styles from './AppLayout.module.css'
 
 export function AppLayout() {
@@ -17,6 +18,7 @@ export function AppLayout() {
             About
           </NavLink>
         </nav>
+        <AccountControls />
       </header>
       <main className={styles.main}>
         <Outlet />

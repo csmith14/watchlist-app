@@ -45,6 +45,45 @@
   background: var(--color-accent);
 }
 
+.account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  margin-left: auto;
+}
+
+.accountChecking {
+  margin-left: auto;
+}
+
+/* Long display names truncate so the header never scrolls sideways (320 px phones). */
+.accountName {
+  min-width: 0;
+  max-width: 12rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding: var(--space-2) var(--space-2);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.signOut {
+  font: inherit;
+  flex: none;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.signOut:hover {
+  color: var(--color-text);
+}
+
 .main {
   flex: 1;
   width: 100%;

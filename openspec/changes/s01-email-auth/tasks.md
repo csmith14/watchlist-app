@@ -4,7 +4,7 @@ Work on branch `s01-email-auth`. Before starting, set S1's Status in `docs/plann
 
 ## 1. Backend (Amplify)
 
-- [ ] S1.1 Run `aws amplifygen3 local backend add` at the repo root, then restore what it drops from `amplify.jsonc`: `spa_fallback` and the comments. Verify:
+- [x] S1.1 Run `aws amplifygen3 local backend add` at the repo root, then restore what it drops from `amplify.jsonc`: `spa_fallback` and the comments. Verify:
   - `amplify.jsonc` has `name`, `deploy`, `spa_fallback` and `"backend": {}`
   - `migrations/` exists
   - `.secrets/` and `amplify.local.json` are ignored (`git check-ignore`)
@@ -12,18 +12,18 @@ Work on branch `s01-email-auth`. Before starting, set S1's Status in `docs/plann
   - `npm run build:ci` still passes
 
   (plan.csv S1 Backend "Gen 3 backend added"; design.md §8.1)
-- [ ] S1.2 Add `backend.auth` to `amplify.jsonc`: `appName: "Watchlist"`, and `emailAndPassword` with `enabled`, `requireEmailVerification` and `minPasswordLength: 8`. Verify:
+- [x] S1.2 Add `backend.auth` to `amplify.jsonc`: `appName: "Watchlist"`, and `emailAndPassword` with `enabled`, `requireEmailVerification` and `minPasswordLength: 8`. Verify:
   - `aws amplifygen3 local run` starts the stack without `invalid_auth_config` or an `appName` warning
   - `local status` reports Mailpit running
 
   (plan.csv S1 Backend; decisions.md Authentication "requireEmailVerification"; design.md §8.2, Open decisions touched › App name)
-- [ ] S1.3 Expose the backend to the browser: add Vite `define` for `import.meta.env.AMPLIFY_BACKEND_URL` and `…_PUBLISHABLE_KEY` (empty string when unset), with a type declaration. Add `src/backend.ts` with a lazy `backend()` that throws `BackendNotConfigured` when the URL is empty. Verify:
+- [x] S1.3 Expose the backend to the browser: add Vite `define` for `import.meta.env.AMPLIFY_BACKEND_URL` and `…_PUBLISHABLE_KEY` (empty string when unset), with a type declaration. Add `src/backend.ts` with a lazy `backend()` that throws `BackendNotConfigured` when the URL is empty. Verify:
   - a unit test covers both the configured and the unconfigured case
   - under `local run`, the dev server's preflight `curl -si -X OPTIONS -H 'Origin: <dev origin>' -H 'Access-Control-Request-Method: GET' <endpoint>/auth/get-session` returns `access-control-allow-origin: <dev origin>`
 
   (infrastructure.mmd PWA → Auth; design.md §2)
 - [ ] S1.4 Create the cloud backend with `aws amplifygen3 app edit --app watchlist-app --backend add`. Verify `aws amplifygen3 app get --app watchlist-app --output json` shows `Backend.Status` `READY` (it may read `CREATING` first). (plan.csv S1 Backend; design.md §8.3)
-- [ ] S1.5 Update `README.md`:
+- [x] S1.5 Update `README.md`:
   - the local stack (Docker required; `aws amplifygen3 local run` starts the backend, Mailpit and the dev server; `local stop`)
   - where auth email goes locally (the Mailpit URL from `local status`)
   - each environment has its own database and users
@@ -33,7 +33,7 @@ Work on branch `s01-email-auth`. Before starting, set S1's Status in `docs/plann
 
 ## 2. Data (Postgres)
 
-- [ ] S1.6 Create the `profiles` migration with `aws amplifygen3 local migration create --description "create profiles"`. It includes:
+- [x] S1.6 Create the `profiles` migration with `aws amplifygen3 local migration create --description "create profiles"`. It includes:
   - the table, with `id text` defaulting to `auth.uid()` and referencing `auth."user"` on delete cascade
   - checks on `display_name` and `country`
   - RLS enabled
@@ -41,7 +41,7 @@ Work on branch `s01-email-auth`. Before starting, set S1's Status in `docs/plann
   - a select grant, and column-level insert and update grants to `authenticated` (no `anon`, no delete)
 
   Verify `aws amplifygen3 local migration apply` applies it and `aws amplifygen3 local db lint --level error` reports nothing. (plan.csv S1 Data; decisions.md Platform and architecture "RLS"; infrastructure.mmd Profiles; design.md §6)
-- [ ] S1.7 Add `scripts/check-profiles-rls.mjs`, which runs against the local stack only. It creates two verified test users with `aws amplifygen3 local backend user create --email-verified`, using a random password that is never committed. It signs in as each through `createClientFromEnv()` and checks every `user-profile` scenario through the Data API:
+- [x] S1.7 Add `scripts/check-profiles-rls.mjs`, which runs against the local stack only. It creates two verified test users with `aws amplifygen3 local backend user create --email-verified`, using a random password that is never committed. It signs in as each through `createClientFromEnv()` and checks every `user-profile` scenario through the Data API:
   - the owner inserts and reads their own row
   - a second insert for the same id doesn't duplicate it
   - A can't read B's row, insert a row with B's id, update B's row, or change their own id
@@ -51,15 +51,15 @@ Work on branch `s01-email-auth`. Before starting, set S1's Status in `docs/plann
 
 ## 3. Frontend (PWA)
 
-- [ ] S1.8 Add the `AuthProvider` context and a `useAuth` hook:
+- [x] S1.8 Add the `AuthProvider` context and a `useAuth` hook:
   - states `checking`, `signedOut`, `signedIn` and `unavailable`
   - `getSession()` on mount, after each action, and on `visibilitychange`
   - the actions `signUp` (with `callbackURL` `${origin}/account`), `signIn`, `signOut`, `requestPasswordReset` (`redirectTo` `${origin}/reset-password`), `resetPassword`, `resendVerification` and `refresh`
   - error codes mapped to plain messages
 
   Wrap the router in it. Verify with unit tests against a mocked `backend()`: each state transition, each error mapping, and the `checking` placeholder. (specs/user-auth › Session restore, › Sign in, › Sign out; design.md §3)
-- [ ] S1.9 Add profile creation: on each transition to `signedIn`, run the upsert with `ignoreDuplicates` (display name from the session's name, else the email's local part), then read the profile into context. A failure is tolerated, and the next load retries. Verify with unit tests: it is called once per sign-in, existing values aren't overwritten, and a failure leaves the user signed in. (specs/user-profile › Profile created on first sign-in; plan.csv S1 Backend "profile row created on first sign-in"; design.md §7)
-- [ ] S1.10 Add the sign-up, check-email (with a resend button disabled for 60 s), sign-in, forgot-password and reset-password pages, with the routes from design.md §4. Verify with unit tests:
+- [x] S1.9 Add profile creation: on each transition to `signedIn`, run the upsert with `ignoreDuplicates` (display name from the session's name, else the email's local part), then read the profile into context. A failure is tolerated, and the next load retries. Verify with unit tests: it is called once per sign-in, existing values aren't overwritten, and a failure leaves the user signed in. (specs/user-profile › Profile created on first sign-in; plan.csv S1 Backend "profile row created on first sign-in"; design.md §7)
+- [x] S1.10 Add the sign-up, check-email (with a resend button disabled for 60 s), sign-in, forgot-password and reset-password pages, with the routes from design.md §4. Verify with unit tests:
   - client-side validation (an 8-character minimum)
   - the same "check your email" result for a new and an already-registered address
   - the same sign-in error for a wrong password and an unknown email
@@ -68,13 +68,13 @@ Work on branch `s01-email-auth`. Before starting, set S1's Status in `docs/plann
   - the reset page handles a missing or bad token
 
   (specs/user-auth › Sign up, › Verify, › Sign in, › Reset a forgotten password; design.md §1, §4)
-- [ ] S1.11 Add the `RequireAuth` layout route and the `/account` page (display name, email, Sign out, and "Profile not set up yet" if the profile is missing). Verify with unit tests:
+- [x] S1.11 Add the `RequireAuth` layout route and the `/account` page (display name, email, Sign out, and "Profile not set up yet" if the profile is missing). Verify with unit tests:
   - signed out, `/account` → `/sign-in?next=%2Faccount`, then back to `/account` after signing in
   - signed in, the page renders
   - `next` values `//evil.example`, `https://evil.example` and `javascript:` fall back to `/`
 
   (specs/user-auth › Protected routes need a signed-in user; specs/user-profile › Owner reads their profile; design.md §4)
-- [ ] S1.12 Add the header account controls to `AppLayout`: Sign in when signed out; when signed in, the display name linking to Account, and Sign out. Verify:
+- [x] S1.12 Add the header account controls to `AppLayout`: Sign in when signed out; when signed in, the display name linking to Account, and Sign out. Verify:
   - unit tests cover the header in each state
   - the existing app-shell tests still pass
   - at 320 px with a 50-character display name there is no horizontal scroll (Playwright on the dev server)

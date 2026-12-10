@@ -1,6 +1,12 @@
 {
   // Amplify Gen 3 app settings: https://watchlist-app.amplify.app (production tracks main).
+  // `aws amplifygen3 local backend add` / `local init` rewrite this file and drop comments and
+  // spa_fallback: put them back after running either.
   "name": "watchlist-app",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
   "deploy": {
     "install": "npm ci",
     // Typecheck, lint and unit tests run before the build, so a failing check fails the deploy.
@@ -8,5 +14,18 @@
     "output_directory": "dist"
   },
   // React Router handles client-side routes: serve index.html for paths that aren't built files.
-  "spa_fallback": "/index.html"
+  "spa_fallback": "/index.html",
+  // Gen 3 backend: built-in sign-in (/auth) and Postgres (/rest). Schema lives in migrations/.
+  "backend": {
+    "auth": {
+      // Shown in auth emails and as the sender name. Working name until the app-name decision.
+      "appName": "Watchlist",
+      // This block replaces the defaults whole, so email/password must stay enabled here.
+      "emailAndPassword": {
+        "enabled": true,
+        "requireEmailVerification": true,
+        "minPasswordLength": 8
+      }
+    }
+  }
 }
