@@ -145,3 +145,7 @@ dist
 
 amplify_outputs.json
 .amplify/
+
+# Local env and OS files
+*.local
+.DS_Store
