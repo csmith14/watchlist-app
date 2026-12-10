@@ -110,6 +110,8 @@ Work on branch `s01-email-auth`. Before starting, set S1's Status in `docs/plann
   - an account created on preview can't sign in on production
 
   (plan.csv S1 "Done when"; specs/user-auth › Signed in on several devices, › Session restore; specs/deployment › Accounts don't cross environments)
+
+  Result (user, 2026-12-10, deployment h9iclpzeux): the verification link opens sign-in with "Your email is verified"; sign-in state is correct across two devices; password reset works; the installed PWA stays signed in after closing. The preview database has 1 verified user with 1 profile. The cross-environment check is pending production's backend (S1.16).
 - [ ] S1.16 With the user's go-ahead, merge to `main`. Verify:
   - the production deployment succeeds and creates production's backend branch (`aws amplifygen3 branch list --env production`)
   - `aws amplifygen3 migration list --env production` shows the migration applied

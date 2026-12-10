@@ -88,7 +88,7 @@ Errors are mapped from `error.code` to plain sentences. `error.message` is only 
 A `RequireAuth` layout route wraps the protected pages. When the user is signed out it redirects to `/sign-in?next=<path>`. `next` is used only if it starts with a single `/` (not `//`, no scheme), otherwise `/`.
 
 Links that leave the app use the page's own origin:
-- the verification `callbackURL` is `${location.origin}/sign-in?verified=1&next=/account`. **Found while applying:** the local backend verifies the address but doesn't sign the user in, and Gen 3 has no setting for that: `emailVerification` accepts only `expiresIn`, `sendOnSignIn` and `sendOnSignUp`. So the link lands on sign-in with a "Your email is verified" notice. If a deployed backend (token mode) does sign the user in, the sign-in page forwards straight to `next`.
+- the verification `callbackURL` is `${location.origin}/sign-in?verified=1&next=/account`. **Found while applying:** the local backend verifies the address but doesn't sign the user in, and Gen 3 has no setting for that: `emailVerification` accepts only `expiresIn`, `sendOnSignIn` and `sendOnSignUp`. So the link lands on sign-in with a "Your email is verified" notice. If a deployed backend (token mode) does sign the user in, the sign-in page forwards straight to `next`. Checked on preview (2026-12-10): the deployed backend doesn't sign the user in either, so the "verified, now sign in" step is what users see everywhere.
 - the reset `redirectTo` is `${location.origin}/reset-password`
 
 The backend accepts these without `trustedOrigins` entries: deployed origins are trusted automatically, and `local run` trusts its dev server. The service worker's `navigateFallback` already serves `index.html` for these paths in the installed app.
