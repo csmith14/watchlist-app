@@ -1,32 +1,66 @@
 schema: spec-driven
 
-# Project context (optional)
-# Add only constraints that should guide OpenSpec artifacts and workflows.
-# Include constraints an agent cannot infer by reading the code.
-# Keep general project documentation and discoverable codebase facts out.
-# Example:
-#   context: |
-#     Designs and tasks must cover Windows, macOS, and Linux
-#     Write all artifacts in Spanish
+# Project context: constraints that guide every OpenSpec artifact.
+# The source of truth for scope, architecture and sequencing lives in ./docs;
+# artifacts should cite those files rather than restate them.
+context: |
+  Source documents (read these before writing any artifact):
+    - docs/planning/plan.csv        Vertical-slice delivery plan. Slice IDs S0–S15, with
+                                     phase (MVP / Next / Later), dependencies, per-layer
+                                     scope (Frontend PWA / Backend Amplify / Data DynamoDB)
+                                     and a "Done when" acceptance line.
+    - docs/planning/decisions.md    Product, data-source, platform and auth decisions with
+                                     rationale, plus the "Open decisions" list.
+    - docs/infrastructure.mmd       Mermaid diagram of the target AWS architecture.
 
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always state what is out of scope
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
+  Production URL (Amplify Hosting, main branch): https://watchlist-app.amplify.app/
+  Use it for OAuth callback/logout URLs, Open Graph tags and anything else that needs
+  the app's public origin.
 
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+  Precedence: if plan.csv and decisions.md disagree, decisions.md wins (it records later
+  decisions, e.g. the rejected ownersDefinedIn approach that plan.csv S10 still mentions).
+  Never silently resolve an item listed under "Open decisions"; call it out in the design.
+
+  Each OpenSpec change maps to one slice (or an explicit part of one). Name each change
+  "<slice ID>-<brief title>": the ID column from plan.csv zero-padded to two digits, then
+  a short kebab-case title, all lowercase (OpenSpec rejects uppercase change names).
+  Examples: S0 -> "s00-setup-project", S4 -> "s04-title-search",
+  S10 -> "s10-collaborator-editing". A change covering part of a slice adds a suffix,
+  e.g. "s02-google-sign-in-callback".
+
+  Branching: each change lives on a feature branch named exactly the same as the change
+  (change "s04-title-search" -> branch "s04-title-search"), created from an up-to-date
+  main before the proposal is written. All of the change's artifacts, code and doc updates
+  are committed there, never directly to main.
+
+# Per-artifact rules
+rules:
+  proposal:
+    - State the slice ID(s) from docs/planning/plan.csv that this change delivers, and list its "Depends on" slices with their current status.
+    - Use the slice's "Done when" column as the primary success criterion.
+    - Cite the relevant rows of docs/planning/decisions.md for any decision the change relies on.
+    - State what is out of scope, especially work that belongs to later slices.
+  specs:
+    - Turn the slice's "Done when" line into at least one scenario.
+    - Keep authorization rules (owner / editor / signed-in / guest) explicit in requirements, per docs/planning/decisions.md.
+  design:
+    - Reference the components in docs/infrastructure.mmd that the change touches (e.g. TMDB proxy Lambda, ListMember check resolver, DynamoDB tables).
+    - If the change deviates from docs/infrastructure.mmd or docs/planning/decisions.md, say so and say which doc needs updating.
+    - If the change touches an item under "Open decisions" in docs/planning/decisions.md, list the options and the chosen one with rationale.
+  tasks:
+    - Group tasks by layer, matching plan.csv columns - Frontend (PWA), Backend (Amplify), Data (DynamoDB) - plus Verification.
+    - Prefix each task with its slice ID and a sequence number, e.g. "S4.1", "S4.2".
+    - Each task cites the doc it comes from in parentheses, e.g. "(plan.csv S4 Backend)", "(decisions.md Data sources)", "(infrastructure.mmd TmdbFn)".
+    - End with a verification task that checks the slice's "Done when" criterion from docs/planning/plan.csv.
+    - Include a final task to update the slice's Status in docs/planning/plan.csv and any doc the design said needs updating.
+
+operations:
+  apply:
+    guidance:
+      - Do all work for a change on a feature branch named exactly the same as the change (e.g. change "s04-title-search" -> branch "s04-title-search"), created from an up-to-date main. If it exists, switch to it; never commit change work directly to main.
+      - Before starting, re-read the slice row in docs/planning/plan.csv and confirm its "Depends on" slices are done.
+      - Set the slice's Status in docs/planning/plan.csv to "In progress" when implementation starts.
+  archive:
+    guidance:
+      - Set the slice's Status in docs/planning/plan.csv to "Done" when archiving, if every task is complete.
+      - Record any decision made during the change in docs/planning/decisions.md, and move resolved items out of "Open decisions".
