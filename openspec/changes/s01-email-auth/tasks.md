@@ -99,7 +99,7 @@ Work on branch `s01-email-auth`. Before starting, set S1's Status in `docs/plann
   - production is unchanged
 
   (specs/deployment › Backend deploys with the app, › Change branches deploy to preview)
-- [ ] S1.15 On the preview deployment's own URL, with a real mailbox (the user's, with their go-ahead):
+- [x] S1.15 On the preview deployment's own URL, with a real mailbox (the user's, with their go-ahead):
   - sign up
   - verify from the email
   - sign in on a phone and a computer
@@ -111,7 +111,7 @@ Work on branch `s01-email-auth`. Before starting, set S1's Status in `docs/plann
 
   (plan.csv S1 "Done when"; specs/user-auth › Signed in on several devices, › Session restore; specs/deployment › Accounts don't cross environments)
 
-  Result (user, 2026-12-10, deployment h9iclpzeux): the verification link opens sign-in with "Your email is verified"; sign-in state is correct across two devices; password reset works; the installed PWA stays signed in after closing. The preview database has 1 verified user with 1 profile. The cross-environment check is pending production's backend (S1.16).
+  Result (user, 2026-12-10, deployment h9iclpzeux): the verification link opens sign-in with "Your email is verified"; sign-in state is correct across two devices; password reset works; the installed PWA stays signed in after closing. The preview database has 1 verified user with 1 profile. After S1.16, the user confirmed the preview account doesn't sign in on production. Note: the first visit to production after the deploy kept the S0 build until a second reload (service worker update; see S4).
 - [x] S1.16 With the user's go-ahead, merge to `main`. Verify:
   - the production deployment succeeds and creates production's backend branch (`aws amplifygen3 branch list --env production`)
   - `aws amplifygen3 migration list --env production` shows the migration applied
