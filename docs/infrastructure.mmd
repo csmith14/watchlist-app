@@ -1,5 +1,6 @@
 flowchart LR
-    %% Watchlist app: proof-of-concept infrastructure (Amplify Gen 2)
+    %% Watchlist app: proof-of-concept infrastructure (Amplify Gen 3)
+    %% Changed 2026-12-09 from Gen 2; see docs/planning/decisions.md > Platform and architecture.
 
     subgraph Clients["Clients"]
         PWA["PWA<br/>React + Vite + TypeScript<br/>service worker, installable"]
@@ -11,67 +12,64 @@ flowchart LR
         Apple["Sign in with Apple"]
     end
 
-    subgraph AWS["AWS (Amplify Gen 2)"]
+    subgraph AWS["AWS (Amplify Gen 3 app: watchlist-app)"]
         direction LR
 
         subgraph Delivery["Delivery"]
-            Git["Git repo"] -->|branch deploys| Hosting["Amplify Hosting<br/>(CloudFront + S3)"]
+            Git["GitHub repo<br/>main -> production<br/>change branches -> preview"] -->|git push deploys| Hosting["Amplify Gen 3 hosting<br/>static dist + spa_fallback<br/>watchlist-app.amplify.app"]
         end
 
-        subgraph Auth["Auth"]
-            Cognito["Cognito User Pool<br/>email + Google + Apple"]
-            PostConfirm["Lambda<br/>post-confirmation:<br/>create UserProfile"]
+        subgraph Server["Server code (Node.js adapter, /api/*)"]
+            TmdbApi["TMDB proxy<br/>/api/titles/search<br/>/api/titles/:type/:id"]
+            InviteApi["Invites<br/>/api/invites (create, accept)"]
+            AccountApi["Account<br/>/api/account (delete)"]
         end
 
-        subgraph API["API"]
-            AppSync["AppSync GraphQL<br/>reads: public (API key / guest)<br/>writes: Cognito users"]
-            MemberCheck["Custom resolver<br/>ListMember check<br/>before item writes"]
-            TmdbFn["Lambda<br/>TMDB proxy<br/>searchTitles / getTitle"]
-            InviteFn["Lambda<br/>createInvite / acceptInvite"]
-            AccountFn["Lambda<br/>deleteAccount"]
+        subgraph Backend["Gen 3 backend (one branch per environment / git branch)"]
+            Auth["Sign-in (/auth)<br/>email + Google + Apple"]
+            DataApi["Data API (/rest)<br/>anon: read public data<br/>authenticated: RLS-checked writes"]
+            subgraph Postgres["Postgres (RLS on every table)"]
+                Profiles[("profiles")]
+                Lists[("lists")]
+                Items[("list_items")]
+                Members[("list_members<br/>index: user_id")]
+                Invites[("invites")]
+                Watched[("watched_status")]
+                Reports[("reports")]
+            end
         end
 
-        subgraph Data["DynamoDB"]
-            Profile[("UserProfile")]
-            Lists[("List")]
-            Items[("ListItem")]
-            Members[("ListMember<br/>index: userId")]
-            Invites[("Invite")]
-            Watched[("WatchedStatus")]
-            Reports[("Report")]
-        end
-
-        Secrets["Amplify secrets<br/>TMDB key, Google + Apple<br/>client secrets"]
-        Ops["CloudWatch alarms<br/>+ AWS Budgets"]
+        Secrets["Amplify secrets (var set --secret)<br/>TMDB key, Google + Apple<br/>client secrets"]
+        Ops["CloudWatch logs + alarms<br/>(/aws/amplifygen3/watchlist-app)<br/>+ AWS Budgets"]
     end
 
     TMDB["TMDB API<br/>metadata + watch providers<br/>(provider data from JustWatch)"]
 
     PWA -->|loads app| Hosting
     Guest -->|loads app| Hosting
-    PWA -->|sign in| Cognito
-    Cognito <-->|OAuth redirect| Google
-    Cognito <-->|OAuth redirect| Apple
-    Cognito --> PostConfirm --> Profile
+    PWA -->|sign in| Auth
+    Auth <-->|OAuth redirect| Google
+    Auth <-->|OAuth redirect| Apple
 
-    PWA -->|GraphQL, JWT| AppSync
-    Guest -->|GraphQL, read only| AppSync
+    PWA -->|createClient, session| DataApi
+    Guest -->|publishable key, read only| DataApi
+    DataApi --> Profiles
+    DataApi --> Lists
+    DataApi --> Items
+    DataApi --> Members
+    DataApi --> Watched
+    DataApi --> Reports
 
-    AppSync --> Profile
-    AppSync --> Lists
-    AppSync --> Watched
-    AppSync --> Reports
-    AppSync --> MemberCheck --> Members
-    MemberCheck --> Items
-    AppSync --> TmdbFn --> TMDB
-    AppSync --> InviteFn
-    InviteFn --> Invites
-    InviteFn --> Members
-    AppSync --> AccountFn
-    AccountFn --> Lists
-    AccountFn --> Members
-    AccountFn --> Cognito
+    PWA -->|fetch /api| TmdbApi --> TMDB
+    PWA -->|fetch /api, session| InviteApi
+    InviteApi --> Invites
+    InviteApi --> Members
+    PWA -->|fetch /api, session| AccountApi
+    AccountApi --> Lists
+    AccountApi --> Members
+    AccountApi -->|admin SDK| Auth
 
-    TmdbFn -.-> Secrets
-    Cognito -.-> Secrets
-    API -.-> Ops
+    TmdbApi -.-> Secrets
+    Auth -.-> Secrets
+    Server -.-> Ops
+    Backend -.-> Ops
