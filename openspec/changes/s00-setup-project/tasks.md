@@ -26,12 +26,14 @@ No data work in S0 (plan.csv S0 Data: "None").
 
 - [x] S0.11 Push `s00-setup-project`. Verify a preview deployment builds (`aws amplifygen3 deployment list`), its URL shows the app shell, and production is unchanged (specs/deployment › Change branches deploy to preview).
 - [x] S0.12 Push a commit with a deliberately failing test to the branch. Verify the deployment fails and the preview keeps serving the previous version, then revert the commit and confirm the next deployment succeeds (specs/deployment › Failing checks block a deploy).
-- [ ] S0.13 On the preview deployment URL:
+- [x] S0.13 On the preview deployment URL:
   - reload `/about` and open `/does-not-exist`, and check both render inside the app layout (no plain-text Not Found)
   - check with headless Chrome that the manifest is valid, the service worker activates and there are no installability errors
   - deploy a trivial change and confirm a page that was already open picks it up after a reload.
 
   (specs/app-shell › Deep links, › Unknown routes; specs/pwa-install; design.md §7, Risks.)
+
+  Result: deep links, not-found and installability pass. The update check passes on the deployment's own URL but not on the shared preview URL, where an edge kept the old `sw.js` for over 10 hours. Accepted as a known risk and moved to S4 (design.md Risks; decisions.md Open decisions).
 - [ ] S0.14 With the user's go-ahead, merge to `main`. Verify the production deployment succeeds and https://watchlist-app.amplify.app/ serves the app shell instead of 404 (specs/deployment › Production deploys from main).
 - [ ] S0.15 Check the "Done when" criterion on production (plan.csv S0: "A blank PWA deploys from main, opens on a phone, and can be installed to the home screen"). This needs real devices, so the user does it:
   - install on Android Chrome, iOS Safari (Add to Home Screen) and desktop Chrome/Edge
