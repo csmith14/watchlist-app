@@ -11,5 +11,8 @@
   },
   "dependencies": {
     "openspec": "^0.0.0"
+  },
+  "devDependencies": {
+    "@aws-amplify/backend-cli": "^1.10.1"
   }
 }
