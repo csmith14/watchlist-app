@@ -175,10 +175,31 @@ backend().from('profiles').upsert(
   - reset the password
   - sign out on one device.
 
+### 10. Network-first pages, so every deploy reaches installed apps (added while applying)
+**Found on the S1 production deploy:** the Amplify edge served the S0 `/index.html` more than two hours after the deploy, even with a query string, because the cache key ignores it. The new service worker precached that stale copy and served it for every route, so installed apps and emailed links stayed on S0 until a hard refresh. Every page URL (`/`, `/account`, `/sign-in?...`, unknown paths) is served `no-cache` and current. Only the literal `/index.html` and `sw.js` are edge-cached for a year, and the purge on deploy is best-effort. A stale `sw.js` was already seen on preview during S0.
+
+- **Chosen:** `vite-plugin-pwa` `generateSW` with:
+  - no HTML in the precache
+  - the app shell precached under `/offline-shell` (a URL no link uses; Amplify serves it like any unknown path, current and `no-cache`) with a per-build revision, as the offline page
+  - `navigateFallback: null`
+  - a `NetworkFirst` route for navigations (4 s timeout, `precacheFallback: '/offline-shell'`)
+
+  - **a new service worker URL every build** (`sw-<build id>.js`, registered by an inline script in the HTML, which is always fetched from the network). Preview showed the edge serving brotli clients the previous deploy's `/sw.js` for 9+ minutes across three later deploys, and a `routes` rewrite (`/app-sw` → `/sw.js`) gets the same one-year caching. A URL requested for the first time can't be stale. The usual advice against changing the worker URL assumes cache-first pages, and these pages are network-first.
+  - a copy at `/sw.js` for installs from before this change. They check only `/sw.js`, so they move over only when the edge serves them a fresh copy, which may take a long time (see Risks).
+
+  It must not precache `/` itself. Workbox's precache route answers precached URLs before any runtime route, so that would make the home page cache-first again. The first preview attempt did exactly that.
+
+  Online, every launch and page load fetches the current page, and its hashed assets can't be stale. The service worker only decides what runs offline, so a stale `sw.js` at the edge no longer pins a release.
+- **Rejected:** precaching `/` alone. It fixes the `index.html` failure, but a stale `sw.js` would still keep installed apps on the previous release.
+- **Rejected:** serving `sw.js` with `no-store` from the Node adapter (the S4 plan). It needs server code for a static file, and it still leaves the precached page deciding the version.
+- **Cost:** each online launch waits for one page request, then falls back to the cache after 4 s. This resolves the "Stale service worker" open decision in decisions.md (task S1.18). Modified spec: `pwa-install` › Installed app picks up new releases.
+
 ### Open decisions touched
 - **App name** (decisions.md › Open decisions) shows up as `backend.auth.appName`, which appears in auth emails and sender names. The options are the working name "Watchlist" or the shortlist: Reelist, Couch Club, Co-Watch, Marquee, Cuecard, Next Up. **Chosen:** keep "Watchlist" from `src/appName.ts`, because the decision isn't made. Changing `appName` later is a one-line config change and a deploy. This doesn't resolve the open decision.
 
 ## Risks / Trade-offs
+
+- **[Found while applying] Installs whose service worker came from S0, S1 or the first two S1.19 preview deploys can stay stuck.** Those workers serve a precached page and check only `/sw.js`, which the edge may keep stale for brotli clients for a long time. → **Mitigation:** the only such installs are the developer's own test devices (no real users yet). A hard refresh fixes a desktop browser, because the fresh page registers the per-build worker. On a phone, remove the installed app (and, on Android, clear the site's data in Chrome), then reinstall. Every deploy after S1.19 reaches installs that have the new worker on their next online launch (checked on preview: fresh install, deploy, relaunch).
 
 - **[Found while applying] A sign-in refused as unverified sends a second verification email at once** (not skipped within 60 s, as the reference suggested). Its link has no `callbackURL` from the app and returns to the app's root page, without the "verified" notice. Either link verifies the address. → **Mitigation:** the check-email page tells the user to sign in after opening the link. Revisit if users find it confusing.
 - **[Found while applying] A used or expired reset link never reaches the app.** The backend ends it on its own "Sign-in failed" page (`/auth/callback/error?error=INVALID_TOKEN`). The app's "Link expired" view covers only a link that expires while the reset page is open, and a link with no token. → Accepted: the backend page is outside the app's control. A custom page would need a backend option Gen 3 doesn't offer.

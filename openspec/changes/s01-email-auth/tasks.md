@@ -99,7 +99,7 @@ Work on branch `s01-email-auth`. Before starting, set S1's Status in `docs/plann
   - production is unchanged
 
   (specs/deployment › Backend deploys with the app, › Change branches deploy to preview)
-- [ ] S1.15 On the preview deployment's own URL, with a real mailbox (the user's, with their go-ahead):
+- [x] S1.15 On the preview deployment's own URL, with a real mailbox (the user's, with their go-ahead):
   - sign up
   - verify from the email
   - sign in on a phone and a computer
@@ -111,13 +111,23 @@ Work on branch `s01-email-auth`. Before starting, set S1's Status in `docs/plann
 
   (plan.csv S1 "Done when"; specs/user-auth › Signed in on several devices, › Session restore; specs/deployment › Accounts don't cross environments)
 
-  Result (user, 2026-12-10, deployment h9iclpzeux): the verification link opens sign-in with "Your email is verified"; sign-in state is correct across two devices; password reset works; the installed PWA stays signed in after closing. The preview database has 1 verified user with 1 profile. The cross-environment check is pending production's backend (S1.16).
-- [ ] S1.16 With the user's go-ahead, merge to `main`. Verify:
+  Result (user, 2026-12-10, deployment h9iclpzeux): the verification link opens sign-in with "Your email is verified"; sign-in state is correct across two devices; password reset works; the installed PWA stays signed in after closing. The preview database has 1 verified user with 1 profile. After S1.16, the user confirmed the preview account doesn't sign in on production. Note: the first visit to production after the deploy kept the S0 build until a second reload (service worker update; see S4).
+- [x] S1.16 With the user's go-ahead, merge to `main`. Verify:
   - the production deployment succeeds and creates production's backend branch (`aws amplifygen3 branch list --env production`)
   - `aws amplifygen3 migration list --env production` shows the migration applied
   - https://watchlist-app.amplify.app/ shows Sign in in the header
 
   (specs/deployment › Production deploys from main, › Backend deploys with the app)
+- [x] S1.19 Make page loads network-first in the service worker (design.md §10). Verify:
+  - the build emits `sw-<build id>.js` (and an identical legacy `sw.js`), registered inline in `index.html`, and precaches only `/offline-shell` as HTML (not `/` or `index.html`)
+  - with the local production build, offline `/`, `/about` and `/account` render from the cached shell
+  - on preview, two deploys in a row: install the app from the first, deploy a visible change, and confirm the installed app and a fresh tab both show the change on the next launch, with no hard refresh
+  - `/`, deep links and `/sign-in?...` are still served `no-cache`
+
+  (specs/pwa-install › Installed app picks up new releases; decisions.md Open decisions "Stale service worker")
+
+  Result (preview, 2026-12-10, deployments a1krcd796j → 809909qwmn): a fresh install showed deploy B's build on its first launch after B, and so did a new tab at the emailed-link URL. Its worker moved to B's `sw-<id>.js`. Offline `/`, `/about` and `/account` render from `/offline-shell`. A profile stuck on an earlier faulty worker stayed stuck, because the edge kept the old `/sw.js` for brotli clients (design.md Risks).
+- [ ] S1.20 With the user's go-ahead, merge S1.19 to `main`. Verify the production deploy succeeds, `https://watchlist-app.amplify.app/sw.js` has no HTML precache entry, and the user's installed app shows the S1 header after relaunching (reinstalling only if its old service worker never fetches the new `sw.js`). (specs/pwa-install; specs/deployment › Production deploys from main)
 - [ ] S1.17 Check the "Done when" criterion on production (plan.csv S1: "A new user can register by email, sign in on two devices, and gets a profile record"). The user registers with their own email, signs in on two devices, and the profile row is confirmed with `aws amplifygen3 db query --env production "select id, display_name from public.profiles"` (with the user's go-ahead for the production query). (plan.csv S1 "Done when"; specs/user-auth › Two devices)
 - [ ] S1.18 Update the docs:
   - `docs/planning/plan.csv`: set S1's Status to "Done", and change S1 Frontend's "verify code" to "verify by emailed link"
