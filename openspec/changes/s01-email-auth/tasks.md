@@ -92,7 +92,7 @@ Work on branch `s01-email-auth`. Before starting, set S1's Status in `docs/plann
 
 ## 4. Verification
 
-- [ ] S1.14 Push `s01-email-auth`. Verify:
+- [x] S1.14 Push `s01-email-auth`. Verify:
   - the preview deployment leaves `Queued`, applies the migration and succeeds (`aws amplifygen3 deployment list --env preview`, `aws amplifygen3 migration list --env preview`)
   - `GET <AMPLIFY_BACKEND_URL>/health` returns 200
   - `aws amplifygen3 db lint --env preview` reports nothing
