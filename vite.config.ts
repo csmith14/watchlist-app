@@ -1,12 +1,40 @@
 /// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { copyFileSync, existsSync } from 'node:fs'
+import path from 'node:path'
+import { defineConfig, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 const THEME_COLOR = '#101418'
-// Changes every build, so the precached offline page (`/`) is refreshed on each deploy.
+// Changes every build: names the service worker file and refreshes the precached offline page.
 const BUILD_ID = process.env.AWS_COMMIT_ID ?? String(Date.now())
 const OFFLINE_SHELL = '/offline-shell'
+const SW_FILE = `sw-${BUILD_ID}.js`
+
+/**
+ * Also writes the service worker to `/sw.js`, the URL builds before S1.19 registered. Apps that
+ * still run one of those workers check `/sw.js` for updates; this copy moves them to the
+ * network-first worker, which then registers the per-build URL. Remove once no S0/S1-era
+ * installs are left.
+ */
+function legacyServiceWorker(): Plugin {
+  let outDir = 'dist'
+  return {
+    name: 'legacy-service-worker',
+    apply: 'build',
+    enforce: 'post',
+    configResolved(config) {
+      outDir = config.build.outDir
+    },
+    closeBundle: {
+      order: 'post',
+      handler() {
+        const from = path.resolve(outDir, SW_FILE)
+        if (existsSync(from)) copyFileSync(from, path.resolve(outDir, 'sw.js'))
+      },
+    },
+  }
+}
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -21,11 +49,18 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    legacyServiceWorker(),
     VitePWA({
       // A new service worker takes over on the next load; no "update available" UI until S15.
       // Which app version runs is decided by the network-first page fetch below, not by this.
       registerType: 'autoUpdate',
       strategies: 'generateSW',
+      // A new service worker URL every build: the Amplify edge caches static files for up to a
+      // year and its purge on deploy is best-effort, so a fixed `/sw.js` can stay stale. A URL
+      // requested for the first time can't be. The registration is inline in the HTML, which
+      // pages fetch network-first, so each online load registers the current build's worker.
+      filename: SW_FILE,
+      injectRegister: 'inline',
       includeAssets: ['favicon.ico', 'icon.svg', 'apple-touch-icon-180x180.png'],
       manifest: {
         // Working name until the open "App name" decision is settled (src/appName.ts).

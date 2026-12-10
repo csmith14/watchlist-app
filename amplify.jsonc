@@ -15,11 +15,6 @@
   },
   // React Router handles client-side routes: serve index.html for paths that aren't built files.
   "spa_fallback": "/index.html",
-  // EXPERIMENT (S1.19): does a rewritten path get the page caching (no-cache) instead of the
-  // static file's one-year edge caching?
-  "routes": {
-    "/app-sw": { "to": "/sw.js" }
-  },
   // Gen 3 backend: built-in sign-in (/auth) and Postgres (/rest). Schema lives in migrations/.
   "backend": {
     "auth": {
