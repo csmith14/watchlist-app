@@ -7,13 +7,15 @@ context: |
   Source documents (read these before writing any artifact):
     - docs/planning/plan.csv        Vertical-slice delivery plan. Slice IDs S0–S15, with
                                      phase (MVP / Next / Later), dependencies, per-layer
-                                     scope (Frontend PWA / Backend Amplify / Data DynamoDB)
+                                     scope (Frontend PWA / Backend Amplify / Data Postgres)
                                      and a "Done when" acceptance line.
     - docs/planning/decisions.md    Product, data-source, platform and auth decisions with
                                      rationale, plus the "Open decisions" list.
     - docs/infrastructure.mmd       Mermaid diagram of the target AWS architecture.
 
-  Production URL (Amplify Hosting, main branch): https://watchlist-app.amplify.app/
+  Platform: AWS Amplify Gen 3 (`aws amplifygen3`, settings in amplify.jsonc). Never use the
+  Gen 2 tooling (`npx ampx`, `amplify/backend.ts`, `aws amplify`) in this repo.
+  Production URL (production environment, tracks main): https://watchlist-app.amplify.app/
   Use it for OAuth callback/logout URLs, Open Graph tags and anything else that needs
   the app's public origin.
 
@@ -44,13 +46,13 @@ rules:
     - Turn the slice's "Done when" line into at least one scenario.
     - Keep authorization rules (owner / editor / signed-in / guest) explicit in requirements, per docs/planning/decisions.md.
   design:
-    - Reference the components in docs/infrastructure.mmd that the change touches (e.g. TMDB proxy Lambda, ListMember check resolver, DynamoDB tables).
+    - Reference the components in docs/infrastructure.mmd that the change touches (e.g. TMDB proxy in the Node API, RLS policies, Postgres tables).
     - If the change deviates from docs/infrastructure.mmd or docs/planning/decisions.md, say so and say which doc needs updating.
     - If the change touches an item under "Open decisions" in docs/planning/decisions.md, list the options and the chosen one with rationale.
   tasks:
-    - Group tasks by layer, matching plan.csv columns - Frontend (PWA), Backend (Amplify), Data (DynamoDB) - plus Verification.
+    - Group tasks by layer, matching plan.csv columns - Frontend (PWA), Backend (Amplify), Data (Postgres) - plus Verification.
     - Prefix each task with its slice ID and a sequence number, e.g. "S4.1", "S4.2".
-    - Each task cites the doc it comes from in parentheses, e.g. "(plan.csv S4 Backend)", "(decisions.md Data sources)", "(infrastructure.mmd TmdbFn)".
+    - Each task cites the doc it comes from in parentheses, e.g. "(plan.csv S4 Backend)", "(decisions.md Data sources)", "(infrastructure.mmd TmdbApi)".
     - End with a verification task that checks the slice's "Done when" criterion from docs/planning/plan.csv.
     - Include a final task to update the slice's Status in docs/planning/plan.csv and any doc the design said needs updating.
 

@@ -1,0 +1,12 @@
+{
+  // Amplify Gen 3 app settings: https://watchlist-app.amplify.app (production tracks main).
+  "name": "watchlist-app",
+  "deploy": {
+    "install": "npm ci",
+    // Typecheck, lint and unit tests run before the build, so a failing check fails the deploy.
+    "build": "npm run build:ci",
+    "output_directory": "dist"
+  },
+  // React Router handles client-side routes: serve index.html for paths that aren't built files.
+  "spa_fallback": "/index.html"
+}

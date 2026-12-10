@@ -14,36 +14,31 @@ Work on branch `s00-setup-project`. Before starting, set S0's Status in `docs/pl
 
 ## 2. Backend (Amplify)
 
-- [ ] S0.8 Add the Amplify Gen 2 backend: install `@aws-amplify/backend`, `aws-cdk-lib`, `constructs` and `aws-amplify`. Create `amplify/backend.ts` with `defineBackend({})` and `amplify/tsconfig.json`, with no sample auth/data resources. Verify `npm run typecheck` passes (plan.csv S0 Backend "Amplify Gen 2 project"; design.md §5).
-- [ ] S0.9 Run `npx ampx sandbox --once` with your AWS profile and confirm it deploys and writes `amplify_outputs.json`, which `git status` shows as ignored. If an empty backend fails, apply the fallback from design.md › Risks and record what was chosen in design.md. Delete it with `npx ampx sandbox delete` (specs/deployment › Personal developer sandbox, › Secrets stay out; plan.csv S0 Backend "per-developer sandbox").
-- [ ] S0.10 Call `Amplify.configure(outputs)` in `src/main.tsx` using the generated `amplify_outputs.json`. Verify `npm run dev` against a running sandbox loads the app with no console errors (design.md §5).
-- [ ] S0.11 Add `amplify.yml` with the backend phase (`npm ci`, `npx ampx pipeline-deploy --branch $AWS_BRANCH --app-id $AWS_APP_ID`) and the frontend phase (`nvm use`, preBuild typecheck + lint + `test -- --run`, `npm run build`, artifacts `dist`, cache `node_modules`). Verify the same commands pass locally in sequence (specs/deployment › Production deploys from main, › Failing checks block a deploy; design.md §6).
-- [ ] S0.12 Add `customHttp.yml`: `Cache-Control: no-cache` for `/index.html`, `/sw.js`, `/registerSW.js` and `/manifest.webmanifest`, and `public, max-age=31536000, immutable` for `/assets/*`. Verified in S0.17 (design.md §7).
-- [ ] S0.13 In the Amplify Hosting console, add the SPA rewrite rule (the documented regex that excludes file extensions → `/index.html`, 200). Turn on auto branch detection with a change-branch pattern and auto branch deletion. Verify the settings are saved in the console (specs/deployment › Change branches get their own deploys; specs/app-shell › Deep links; plan.csv S0 Backend "branch deploys"; infrastructure.mmd Delivery; design.md §7, §8).
-- [ ] S0.14 Update `README.md`:
-  - Getting started: Node version, `npm ci`, `npm run dev`, tests, regenerating icons.
-  - Sandbox start and delete commands.
-  - How deploys work: `main` → production, change branches → preview, failing checks block a deploy.
-  - Where the console-only settings from S0.13 live.
+- [ ] S0.8 Remove the Gen 2 pieces added in the first S0.8 (`amplify/`, `@aws-amplify/backend*`, `aws-cdk-lib`, `constructs`, `tsx`, `aws-amplify`, the tsconfig reference). Add `amplify.jsonc` (name `watchlist-app`; install `npm ci`; build `npm run build:ci`; output `dist`; `spa_fallback: "/index.html"`) and the `build:ci` script. Ignore `.secrets/`, `amplify.local.json` and `/.amplify/` in `.gitignore`. Verify `npm ci && npm run build:ci` passes, `git check-ignore .secrets/x amplify.local.json .amplify/x` lists all three, and `aws amplifygen3 app get` run from the repo root resolves to the `watchlist-app` app (specs/deployment › Same checks run locally, › Secrets and local state stay out; plan.csv S0 Backend; design.md §5, §6, §7).
+- [ ] S0.9 Configure environment branch tracking: `production` tracks `main` with deploy-on-push; `preview` tracks `s0*` and `s1*` with deploy-on-push. Verify with `aws amplifygen3 env get --env production` and `--env preview` (Git branches and Deploy on push) (specs/deployment › Production deploys from main, › Change branches deploy to preview; plan.csv S0 Backend; infrastructure.mmd Delivery; design.md §8).
+- [ ] S0.10 Update `README.md`: Gen 3 platform, the environments table, how deploys work (`main` → production, change branches → preview, failing checks block a deploy), and the local commands. Verify each documented command runs as written (specs/deployment).
 
-  Verify each documented command runs as written (specs/deployment).
-
-## 3. Data (DynamoDB)
+## 3. Data (Postgres)
 
 No data work in S0 (plan.csv S0 Data: "None").
 
 ## 4. Verification
 
-- [ ] S0.15 Push `s00-setup-project`. Verify Amplify creates a branch deploy at its own URL, the build passes all phases, and the deployed preview shows the app shell. If no deploy appears, adjust the branch pattern from S0.13 (specs/deployment › Change branches get their own deploys; design.md › Risks).
-- [ ] S0.16 Push a commit with a deliberately failing test to the branch. Verify the build fails and the preview keeps serving the previous version, then revert the commit (specs/deployment › Failing checks block a deploy).
-- [ ] S0.17 On the branch deploy, reload `/about` and open `/does-not-exist`: verify the About page and the not-found page render (no Hosting 404). Check with `curl -I` that the S0.12 headers are set on `/sw.js` and `/assets/*` files (specs/app-shell › Deep links, › Unknown routes; design.md §7).
-- [ ] S0.18 After review, merge to `main`. Verify the production build succeeds and https://watchlist-app.amplify.app/ serves the app shell instead of 404 (specs/deployment › Production deploys from main).
-- [ ] S0.19 Check the "Done when" criterion on production (plan.csv S0: "A blank PWA deploys from main, opens on a phone, and can be installed to the home screen"):
+- [ ] S0.11 Push `s00-setup-project`. Verify a preview deployment builds (`aws amplifygen3 deployment list`), its URL shows the app shell, and production is unchanged (specs/deployment › Change branches deploy to preview).
+- [ ] S0.12 Push a commit with a deliberately failing test to the branch. Verify the deployment fails and the preview keeps serving the previous version, then revert the commit and confirm the next deployment succeeds (specs/deployment › Failing checks block a deploy).
+- [ ] S0.13 On the preview deployment URL:
+  - reload `/about` and open `/does-not-exist`, and check both render inside the app layout (no plain-text Not Found)
+  - check with headless Chrome that the manifest is valid, the service worker activates and there are no installability errors
+  - deploy a trivial change and confirm a page that was already open picks it up after a reload.
+
+  (specs/app-shell › Deep links, › Unknown routes; specs/pwa-install; design.md §7, Risks.)
+- [ ] S0.14 With the user's go-ahead, merge to `main`. Verify the production deployment succeeds and https://watchlist-app.amplify.app/ serves the app shell instead of 404 (specs/deployment › Production deploys from main).
+- [ ] S0.15 Check the "Done when" criterion on production (plan.csv S0: "A blank PWA deploys from main, opens on a phone, and can be installed to the home screen"). This needs real devices, so the user does it:
   - install on Android Chrome, iOS Safari (Add to Home Screen) and desktop Chrome/Edge
-  - launch from the home screen and confirm standalone mode with no browser UI
-  - deploy a trivial change and confirm the installed app picks it up after a reload (specs/pwa-install).
-- [ ] S0.20 Update `docs/planning/plan.csv`: set S0's Status to "Done". Record in `docs/planning/decisions.md` the decisions made in this slice: React Router, `vite-plugin-pwa` with `autoUpdate`, branch-per-change preview deploys, and the empty-backend outcome. Verify `git diff` shows only those doc changes (openspec config › archive guidance).
+  - launch from the home screen and confirm standalone mode
+  - confirm a later deploy reaches the installed app after a reload (specs/pwa-install).
+- [ ] S0.16 Update `docs/planning/plan.csv`: set S0's Status to "Done". Record in `docs/planning/decisions.md` this slice's decisions: React Router, `vite-plugin-pwa` with `autoUpdate`, `build:ci` as the Gen 3 build, and preview tracking `s0*`/`s1*`. Verify `git diff` shows only those doc changes (openspec config › archive guidance).
 
 ## Workflow follow-up
 
-- Archive the change with `/openspec-archive-change` after S0.19 passes and the branch is merged.
+- Archive the change with `/openspec-archive-change` after S0.15 passes and the branch is merged.

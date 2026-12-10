@@ -143,8 +143,10 @@ dist
 # SvelteKit build / generate output
 .svelte-kit
 
-amplify_outputs.json
-.amplify/
+# Amplify Gen 3: local secrets, this machine's local stack state, adapter build output
+.secrets/
+amplify.local.json
+/.amplify/
 
 # Local env and OS files
 *.local
