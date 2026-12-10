@@ -34,7 +34,7 @@ No data work in S0 (plan.csv S0 Data: "None").
   (specs/app-shell › Deep links, › Unknown routes; specs/pwa-install; design.md §7, Risks.)
 
   Result: deep links, not-found and installability pass. The update check passes on the deployment's own URL but not on the shared preview URL, where an edge kept the old `sw.js` for over 10 hours. Accepted as a known risk and moved to S4 (design.md Risks; decisions.md Open decisions).
-- [ ] S0.14 With the user's go-ahead, merge to `main`. Verify the production deployment succeeds and https://watchlist-app.amplify.app/ serves the app shell instead of 404 (specs/deployment › Production deploys from main).
+- [x] S0.14 With the user's go-ahead, merge to `main`. Verify the production deployment succeeds and https://watchlist-app.amplify.app/ serves the app shell instead of 404 (specs/deployment › Production deploys from main).
 - [ ] S0.15 Check the "Done when" criterion on production (plan.csv S0: "A blank PWA deploys from main, opens on a phone, and can be installed to the home screen"). This needs real devices, so the user does it:
   - install on Android Chrome, iOS Safari (Add to Home Screen) and desktop Chrome/Edge
   - launch from the home screen and confirm standalone mode
