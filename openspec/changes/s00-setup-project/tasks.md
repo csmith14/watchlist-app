@@ -24,7 +24,7 @@ No data work in S0 (plan.csv S0 Data: "None").
 
 ## 4. Verification
 
-- [ ] S0.11 Push `s00-setup-project`. Verify a preview deployment builds (`aws amplifygen3 deployment list`), its URL shows the app shell, and production is unchanged (specs/deployment › Change branches deploy to preview).
+- [x] S0.11 Push `s00-setup-project`. Verify a preview deployment builds (`aws amplifygen3 deployment list`), its URL shows the app shell, and production is unchanged (specs/deployment › Change branches deploy to preview).
 - [ ] S0.12 Push a commit with a deliberately failing test to the branch. Verify the deployment fails and the preview keeps serving the previous version, then revert the commit and confirm the next deployment succeeds (specs/deployment › Failing checks block a deploy).
 - [ ] S0.13 On the preview deployment URL:
   - reload `/about` and open `/does-not-exist`, and check both render inside the app layout (no plain-text Not Found)
