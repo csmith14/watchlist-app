@@ -184,6 +184,9 @@ backend().from('profiles').upsert(
   - `navigateFallback: null`
   - a `NetworkFirst` route for navigations (4 s timeout, `precacheFallback: '/offline-shell'`)
 
+  - **a new service worker URL every build** (`sw-<build id>.js`, registered by an inline script in the HTML, which is always fetched from the network). Preview showed the edge serving brotli clients the previous deploy's `/sw.js` for 9+ minutes across three later deploys, and a `routes` rewrite (`/app-sw` → `/sw.js`) gets the same one-year caching. A URL requested for the first time can't be stale. The usual advice against changing the worker URL assumes cache-first pages, and these pages are network-first.
+  - a copy at `/sw.js` for installs from before this change. They check only `/sw.js`, so they move over only when the edge serves them a fresh copy, which may take a long time (see Risks).
+
   It must not precache `/` itself. Workbox's precache route answers precached URLs before any runtime route, so that would make the home page cache-first again. The first preview attempt did exactly that.
 
   Online, every launch and page load fetches the current page, and its hashed assets can't be stale. The service worker only decides what runs offline, so a stale `sw.js` at the edge no longer pins a release.
@@ -195,6 +198,8 @@ backend().from('profiles').upsert(
 - **App name** (decisions.md › Open decisions) shows up as `backend.auth.appName`, which appears in auth emails and sender names. The options are the working name "Watchlist" or the shortlist: Reelist, Couch Club, Co-Watch, Marquee, Cuecard, Next Up. **Chosen:** keep "Watchlist" from `src/appName.ts`, because the decision isn't made. Changing `appName` later is a one-line config change and a deploy. This doesn't resolve the open decision.
 
 ## Risks / Trade-offs
+
+- **[Found while applying] Installs whose service worker came from S0, S1 or the first two S1.19 preview deploys can stay stuck.** Those workers serve a precached page and check only `/sw.js`, which the edge may keep stale for brotli clients for a long time. → **Mitigation:** the only such installs are the developer's own test devices (no real users yet). A hard refresh fixes a desktop browser, because the fresh page registers the per-build worker. On a phone, remove the installed app (and, on Android, clear the site's data in Chrome), then reinstall. Every deploy after S1.19 reaches installs that have the new worker on their next online launch (checked on preview: fresh install, deploy, relaunch).
 
 - **[Found while applying] A sign-in refused as unverified sends a second verification email at once** (not skipped within 60 s, as the reference suggested). Its link has no `callbackURL` from the app and returns to the app's root page, without the "verified" notice. Either link verifies the address. → **Mitigation:** the check-email page tells the user to sign in after opening the link. Revisit if users find it confusing.
 - **[Found while applying] A used or expired reset link never reaches the app.** The backend ends it on its own "Sign-in failed" page (`/auth/callback/error?error=INVALID_TOKEN`). The app's "Link expired" view covers only a link that expires while the reset page is open, and a link with no token. → Accepted: the backend page is outside the app's control. A custom page would need a backend option Gen 3 doesn't offer.

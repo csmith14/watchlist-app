@@ -118,13 +118,15 @@ Work on branch `s01-email-auth`. Before starting, set S1's Status in `docs/plann
   - https://watchlist-app.amplify.app/ shows Sign in in the header
 
   (specs/deployment › Production deploys from main, › Backend deploys with the app)
-- [ ] S1.19 Make page loads network-first in the service worker (design.md §10). Verify:
-  - `dist/sw.js` precaches only `/offline-shell` as HTML (not `/` or `index.html`)
+- [x] S1.19 Make page loads network-first in the service worker (design.md §10). Verify:
+  - the build emits `sw-<build id>.js` (and an identical legacy `sw.js`), registered inline in `index.html`, and precaches only `/offline-shell` as HTML (not `/` or `index.html`)
   - with the local production build, offline `/`, `/about` and `/account` render from the cached shell
   - on preview, two deploys in a row: install the app from the first, deploy a visible change, and confirm the installed app and a fresh tab both show the change on the next launch, with no hard refresh
   - `/`, deep links and `/sign-in?...` are still served `no-cache`
 
   (specs/pwa-install › Installed app picks up new releases; decisions.md Open decisions "Stale service worker")
+
+  Result (preview, 2026-12-10, deployments a1krcd796j → 809909qwmn): a fresh install showed deploy B's build on its first launch after B, and so did a new tab at the emailed-link URL. Its worker moved to B's `sw-<id>.js`. Offline `/`, `/about` and `/account` render from `/offline-shell`. A profile stuck on an earlier faulty worker stayed stuck, because the edge kept the old `/sw.js` for brotli clients (design.md Risks).
 - [ ] S1.20 With the user's go-ahead, merge S1.19 to `main`. Verify the production deploy succeeds, `https://watchlist-app.amplify.app/sw.js` has no HTML precache entry, and the user's installed app shows the S1 header after relaunching (reinstalling only if its old service worker never fetches the new `sw.js`). (specs/pwa-install; specs/deployment › Production deploys from main)
 - [ ] S1.17 Check the "Done when" criterion on production (plan.csv S1: "A new user can register by email, sign in on two devices, and gets a profile record"). The user registers with their own email, signs in on two devices, and the profile row is confirmed with `aws amplifygen3 db query --env production "select id, display_name from public.profiles"` (with the user's go-ahead for the production query). (plan.csv S1 "Done when"; specs/user-auth › Two devices)
 - [ ] S1.18 Update the docs:
