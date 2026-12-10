@@ -180,9 +180,11 @@ backend().from('profiles').upsert(
 
 - **Chosen:** `vite-plugin-pwa` `generateSW` with:
   - no HTML in the precache
-  - `/` precached (with a per-build revision) as the offline page
+  - the app shell precached under `/offline-shell` (a URL no link uses; Amplify serves it like any unknown path, current and `no-cache`) with a per-build revision, as the offline page
   - `navigateFallback: null`
-  - a `NetworkFirst` route for navigations (4 s timeout, `precacheFallback: '/'`)
+  - a `NetworkFirst` route for navigations (4 s timeout, `precacheFallback: '/offline-shell'`)
+
+  It must not precache `/` itself. Workbox's precache route answers precached URLs before any runtime route, so that would make the home page cache-first again. The first preview attempt did exactly that.
 
   Online, every launch and page load fetches the current page, and its hashed assets can't be stale. The service worker only decides what runs offline, so a stale `sw.js` at the edge no longer pins a release.
 - **Rejected:** precaching `/` alone. It fixes the `index.html` failure, but a stale `sw.js` would still keep installed apps on the previous release.

@@ -6,6 +6,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 const THEME_COLOR = '#101418'
 // Changes every build, so the precached offline page (`/`) is refreshed on each deploy.
 const BUILD_ID = process.env.AWS_COMMIT_ID ?? String(Date.now())
+const OFFLINE_SHELL = '/offline-shell'
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -51,8 +52,10 @@ export default defineConfig({
         navigateFallback: null,
         // No HTML in the precache: a stale `/index.html` from the edge would pin the old app.
         globPatterns: ['**/*.{js,css,ico,png,svg,webmanifest}'],
-        // `/` instead (never stale), as the offline page for any route.
-        additionalManifestEntries: [{ url: '/', revision: BUILD_ID }],
+        // The offline page for any route: the app shell under a URL no link uses. Amplify serves
+        // it like any unknown path (current index.html, `no-cache`). It must not be `/`: the
+        // precache answers its own URLs first, so precaching `/` would pin the home page.
+        additionalManifestEntries: [{ url: OFFLINE_SHELL, revision: BUILD_ID }],
         runtimeCaching: [
           {
             urlPattern: ({ request }) => request.mode === 'navigate',
@@ -60,7 +63,7 @@ export default defineConfig({
             options: {
               cacheName: 'pages',
               networkTimeoutSeconds: 4,
-              precacheFallback: { fallbackURL: '/' },
+              precacheFallback: { fallbackURL: OFFLINE_SHELL },
             },
           },
         ],

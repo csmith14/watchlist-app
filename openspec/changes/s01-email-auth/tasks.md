@@ -119,8 +119,8 @@ Work on branch `s01-email-auth`. Before starting, set S1's Status in `docs/plann
 
   (specs/deployment › Production deploys from main, › Backend deploys with the app)
 - [ ] S1.19 Make page loads network-first in the service worker (design.md §10). Verify:
-  - `dist/sw.js` precaches `/` and no HTML file
-  - with the local production build, offline `/`, `/about` and `/account` render from the cached `/`
+  - `dist/sw.js` precaches only `/offline-shell` as HTML (not `/` or `index.html`)
+  - with the local production build, offline `/`, `/about` and `/account` render from the cached shell
   - on preview, two deploys in a row: install the app from the first, deploy a visible change, and confirm the installed app and a fresh tab both show the change on the next launch, with no hard refresh
   - `/`, deep links and `/sign-in?...` are still served `no-cache`
 
